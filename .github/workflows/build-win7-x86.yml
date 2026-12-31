@@ -49,9 +49,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Setup Python 3.12 for aqtinstall
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install Qt 5.15.2 (win32_msvc2019)
         uses: jurplel/install-qt-action@v4
         with:
+          setup-python: "false"
           aqtversion: "==3.1.*"
           py7zrversion: ">=0.20.2"
           version: "5.15.2"
