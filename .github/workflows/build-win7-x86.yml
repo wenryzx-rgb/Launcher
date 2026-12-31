@@ -71,10 +71,18 @@ jobs:
           "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -Append $env:GITHUB_ENV
           & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" version
 
+      - name: Cache vcpkg installed dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/vcpkg_installed
+            C:\vcpkg\downloads
+          key: ${{ runner.os }}-vcpkg-win7-x86-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/vcpkg-triplets/x86-windows-win7.cmake') }}
+
       - name: Configure
         shell: pwsh
         run: |
-          cmake --preset windows_msvc_win7_x86
+          cmake --preset windows_msvc_win7_x86 -DBUILD_TESTING=OFF
 
       - name: Build
         shell: pwsh

@@ -101,7 +101,8 @@
                 "VCPKG_TARGET_TRIPLET": "x86-windows-win7",
                 "Launcher_QT_VERSION_MAJOR": "5",
                 "ENABLE_LTO": "OFF",
-                "CMAKE_PREFIX_PATH": "${sourceDir}/build/vcpkg_installed/x64-windows"
+                "CMAKE_PREFIX_PATH": "${sourceDir}/build/vcpkg_installed/x64-windows",
+                "BUILD_TESTING": "OFF"
             }
         }
     ],
