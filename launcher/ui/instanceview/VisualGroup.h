@@ -36,6 +36,7 @@
 #pragma once
 
 #include <QList>
+#include <QVector>
 #include <QRect>
 #include <QString>
 #include <QStyleOption>
@@ -61,7 +62,7 @@ struct VisualGroup {
     InstanceView* view = nullptr;
     QString text;
     bool collapsed = false;
-    QList<VisualRow> rows;
+    QVector<VisualRow> rows;
     int firstItemIndex = 0;
     int m_verticalPosition = 0;
 
