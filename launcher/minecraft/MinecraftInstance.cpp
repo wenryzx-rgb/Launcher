@@ -949,14 +949,14 @@ QStringList MinecraftInstance::verboseDescription(AuthSessionPtr session, Minecr
             });
             for (auto mod : modList) {
                 if (mod->type() == ResourceType::FOLDER) {
-                    out << u8"  [🖿] " + mod->fileinfo().completeBaseName() + " (folder)";
+                    out << QStringLiteral("  [🖿] ") + mod->fileinfo().completeBaseName() + " (folder)";
                     continue;
                 }
 
                 if (mod->enabled()) {
-                    out << u8"  [✔] " + mod->fileinfo().completeBaseName();
+                    out << QStringLiteral("  [✔] ") + mod->fileinfo().completeBaseName();
                 } else {
-                    out << u8"  [✘] " + mod->fileinfo().completeBaseName() + " (disabled)";
+                    out << QStringLiteral("  [✘] ") + mod->fileinfo().completeBaseName() + " (disabled)";
                 }
             }
             out << "";

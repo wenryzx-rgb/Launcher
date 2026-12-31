@@ -37,7 +37,9 @@ if(MSVC)
     # /GS Adds buffer security checks, default on but incuded anyway to mirror gcc's fstack-protector flag
     # /permissive- specify standards-conforming compiler behavior, also enabled by Qt6, default on with std:c++20
     # Use /W4 as /Wall includes unnesserey warnings such as added padding to structs
-    set(CMAKE_CXX_FLAGS "/GS /permissive- /W4 ${CMAKE_CXX_FLAGS}")
+    # /utf-8 ensures UTF-8 source and execution character sets (required for unicode literals on Qt 5)
+    set(CMAKE_CXX_FLAGS "/GS /permissive- /W4 /utf-8 ${CMAKE_CXX_FLAGS}")
+    set(CMAKE_C_FLAGS "/utf-8 ${CMAKE_C_FLAGS}")
 
     # /EHs Enables stack unwind semantics for standard C++ exceptions to ensure stackframes are unwound
     # and object deconstructors are called when an exception is caught.
