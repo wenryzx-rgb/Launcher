@@ -69,6 +69,7 @@ using InstancePtr = std::shared_ptr<BaseInstance>;
 
 /// Shortcut saving target representations
 enum class ShortcutTarget { Desktop, Applications, Other };
+Q_DECLARE_METATYPE(ShortcutTarget)
 
 /// Shortcut data representation
 struct ShortcutData {
