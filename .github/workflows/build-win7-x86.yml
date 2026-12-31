@@ -16,6 +16,8 @@ on:
       - "launcher/**"
       - "libraries/**"
       - "program_info/**"
+      - "scripts/**"
+      - "WIN7-X86.md"
       - "CMakeLists.txt"
       - "CMakePresets.json"
       - "vcpkg.json"
@@ -103,6 +105,17 @@ jobs:
         run: |
           cmake --install build --config Release --prefix install
 
+      - name: Cache OpenSSL 1.1.1w x86
+        uses: actions/cache@v4
+        with:
+          path: openssl-x86
+          key: ${{ runner.os }}-openssl-1.1.1w-win7-x86-${{ hashFiles('scripts/build-openssl-win7-x86.ps1') }}
+
+      - name: Build OpenSSL 1.1.1w for Windows 7 x86
+        shell: pwsh
+        run: |
+          ./scripts/build-openssl-win7-x86.ps1 -OutDir openssl-x86 -WorkDir "$env:RUNNER_TEMP\openssl-build"
+
       - name: Deploy Qt 5 runtime and Windows 7 runtime libraries
         shell: pwsh
         run: |
@@ -110,11 +123,35 @@ jobs:
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --no-opengl-sw --compiler-runtime --dir install @exes
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
 
-          # App-local MSVC C++ runtime (MSVCP140.dll, MSVCP140_1.dll,
-          # VCRUNTIME140.dll, ...). Qt 5.15 windeployqt --compiler-runtime only
-          # copies vc_redist.x86.exe, which requires a separate installation,
-          # so copy the x86 CRT DLLs next to the executables for a truly
-          # portable package.
+          # Qt's Windows deployment ships vc_redist.x86.exe (requires a system
+          # installation) and ANGLE/D3DCompiler DLLs. The launcher does not
+          # use ANGLE (the 3D skin preview uses desktop opengl32.dll via
+          # QOpenGLContext and is skipped when no OpenGL context is available),
+          # d3dcompiler_47.dll is a Windows 8+ binary, and vc_redist is not
+          # needed with an app-local CRT. Keep only what Windows 7 SP1 needs.
+          foreach ($stale in @(
+              "d3dcompiler_47.dll",
+              "libEGL.dll",
+              "libGLESv2.dll",
+              "opengl32sw.dll",
+              "vc_redist.x86.exe",
+              "vccorlib140.dll"
+          )) {
+            $stalePath = Join-Path install $stale
+            if (Test-Path $stalePath) {
+              Write-Host "Removing unnecessary/packaging-only file: $stale"
+              Remove-Item -Force $stalePath
+            }
+          }
+
+          # Remove any CRT DLLs left from an earlier deployment attempt, then
+          # copy only the desktop x86 MSVC C++ runtime DLLs that Qt 5.15.2
+          # imports (MSVCP140.dll, MSVCP140_1.dll, VCRUNTIME140.dll). Avoid
+          # vccorlib140.dll (WinRT-only imports) and static OneCore variants.
+          Get-ChildItem -Path install -Filter "*.dll" |
+            Where-Object { $_.Name -match '^(concrt140|msvcp140|vcruntime140|vccorlib140).*\.dll$' } |
+            Remove-Item -Force
+
           $crtRoots = @()
           if ($env:VCToolsRedistDir) { $crtRoots += $env:VCToolsRedistDir }
           if ($env:VCINSTALLDIR) { $crtRoots += (Join-Path $env:VCINSTALLDIR "Redist\MSVC") }
@@ -126,9 +163,15 @@ jobs:
                 ForEach-Object { $_.DirectoryName }
             }
           }
-          $crtDir = $crtDirs | Select-Object -Unique -First 1
-          if (-not $crtDir) { throw "Could not locate the x86 MSVC C++ runtime (msvcp140.dll)" }
-          Copy-Item -Path (Join-Path $crtDir "*.dll") -Destination install -Force
+          $crtDirs = $crtDirs | Select-Object -Unique
+          $crtDir = $crtDirs | Where-Object { $_ -notmatch '\\spectre\\' } | Select-Object -First 1
+          if (-not $crtDir) { $crtDir = $crtDirs | Select-Object -First 1 }
+          if (-not $crtDir) { throw "Could not locate the desktop x86 MSVC C++ runtime (msvcp140.dll)" }
+          foreach ($dll in @("msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll")) {
+            $src = Join-Path $crtDir $dll
+            if (-not (Test-Path $src)) { throw "Required MSVC C++ runtime DLL not found in ${crtDir}: $dll" }
+            Copy-Item -LiteralPath $src -Destination install -Force
+          }
           Write-Host "Copied MSVC C++ runtime DLLs from $crtDir"
 
           # App-local Universal CRT so the portable build also starts on a
@@ -140,17 +183,30 @@ jobs:
             throw "UCRT redistributable directory not found: $ucrt"
           }
 
-          foreach ($dll in @("msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "ucrtbase.dll")) {
+          # OpenSSL 1.1.1 x86 DLLs built from official source for Qt 5.15.2
+          # HTTPS. Qt5Network loads libssl-1_1.dll / libcrypto-1_1.dll
+          # dynamically at runtime.
+          foreach ($dll in @("libssl-1_1.dll", "libcrypto-1_1.dll")) {
+            $src = Join-Path "openssl-x86" $dll
+            if (-not (Test-Path $src)) { throw "OpenSSL DLL missing from openssl-x86: $dll" }
+            Copy-Item -LiteralPath $src -Destination install -Force
+          }
+          Copy-Item -LiteralPath "openssl-x86\LICENSE-OpenSSL.txt" -Destination install -Force
+
+          foreach ($dll in @("msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "ucrtbase.dll", "libssl-1_1.dll", "libcrypto-1_1.dll")) {
             if (-not (Test-Path (Join-Path install $dll))) { throw "Required runtime DLL missing from install dir: $dll" }
           }
 
       - name: Create portable package
         shell: pwsh
         run: |
+          if (Test-Path install-portable) { Remove-Item -Recurse -Force install-portable }
           Copy-Item -Path install -Destination install-portable -Recurse
           cmake --install build --config Release --prefix install-portable --component portable
           Copy-Item -Path WIN7-X86.md -Destination install-portable -ErrorAction SilentlyContinue
           if (Test-Path install\manifest.txt) { Copy-Item install\manifest.txt install-portable\manifest.txt }
+          python scripts/verify-win7-x86.py install-portable
+          if ($LASTEXITCODE -ne 0) { throw "Windows 7 x86 package verification failed" }
           Compress-Archive -Path install-portable\* -DestinationPath ElyPrismLauncher-Windows-MSVC-Win7-x86-Portable-Qt5.zip -Force
 
       - name: Upload portable package
