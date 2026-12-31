@@ -26,6 +26,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Resolve output/work directories before any Push-Location: the build runs
+# inside the extracted source directory, and relative paths would otherwise
+# resolve relative to that directory (and be deleted with the work tree).
+$OutDir = [System.IO.Path]::GetFullPath($OutDir)
+
 $opensslVersion = "1.1.1w"
 $opensslTag = "OpenSSL_1_1_1w"
 $opensslUrl = "https://github.com/openssl/openssl/releases/download/$opensslTag/openssl-$opensslVersion.tar.gz"
@@ -78,6 +83,7 @@ $tarExe = $tarCmd.Source
 if (-not $WorkDir) {
     $WorkDir = Join-Path ([System.IO.Path]::GetTempPath()) "openssl-$opensslVersion-win7-x86"
 }
+$WorkDir = [System.IO.Path]::GetFullPath($WorkDir)
 
 if (Test-Path $WorkDir) {
     Remove-Item -Recurse -Force $WorkDir
@@ -129,6 +135,13 @@ try {
     Copy-Item -LiteralPath (Join-Path $srcDir "libssl-1_1.dll") -Destination $OutDir -Force
     Copy-Item -LiteralPath (Join-Path $srcDir "libcrypto-1_1.dll") -Destination $OutDir -Force
     Copy-Item -LiteralPath (Join-Path $srcDir "LICENSE") -Destination (Join-Path $OutDir "LICENSE-OpenSSL.txt") -Force
+
+    foreach ($name in @("libssl-1_1.dll", "libcrypto-1_1.dll", "LICENSE-OpenSSL.txt")) {
+        $copied = Join-Path $OutDir $name
+        if (-not (Test-Path $copied)) {
+            throw "OpenSSL output file missing in ${OutDir}: $name"
+        }
+    }
 } finally {
     Pop-Location
 }
