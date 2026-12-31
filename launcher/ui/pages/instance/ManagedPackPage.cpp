@@ -261,7 +261,7 @@ void ModrinthManagedPackPage::parseManagedPack()
 
     // Use default if no callbacks are set
     callbacks.on_succeed = [this](auto& doc) {
-        m_pack.versions = doc;
+        m_pack.versions = doc.toList();
         m_pack.versionsLoaded = true;
 
         // We block signals here so that suggestVersion() doesn't get called, causing an assertion fail.
@@ -435,7 +435,7 @@ void FlameManagedPackPage::parseManagedPack()
 
     // Use default if no callbacks are set
     callbacks.on_succeed = [this](auto& doc) {
-        m_pack.versions = doc;
+        m_pack.versions = doc.toList();
         m_pack.versionsLoaded = true;
 
         // We block signals here so that suggestVersion() doesn't get called, causing an assertion fail.

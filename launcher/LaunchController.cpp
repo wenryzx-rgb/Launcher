@@ -418,9 +418,9 @@ void LaunchController::launchInstance()
         // Prepend Server Status
         QStringList servers;
         if (m_session->wants_ely_patch) {
-            servers = { "account.ely.by", "ely.by", "skinsystem.ely.by" };
+            servers = QStringList{ "account.ely.by", "ely.by", "skinsystem.ely.by" };
         } else {
-            servers = { "login.microsoftonline.com", "session.minecraft.net", "textures.minecraft.net", "api.mojang.com" };
+            servers = QStringList{ "login.microsoftonline.com", "session.minecraft.net", "textures.minecraft.net", "api.mojang.com" };
         }
 
         m_launcher->prependStep(makeShared<PrintServers>(m_launcher.get(), servers));

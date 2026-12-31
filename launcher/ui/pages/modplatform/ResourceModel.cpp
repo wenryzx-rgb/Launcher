@@ -436,7 +436,7 @@ void ResourceModel::versionRequestSucceeded(QVector<ModPlatform::IndexedVersion>
     if (pack != current_pack->addonId)
         return;
 
-    current_pack->versions = doc;
+    current_pack->versions = doc.toList();
     current_pack->versionsLoaded = true;
 
     // Cache info :^)

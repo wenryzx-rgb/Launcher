@@ -167,7 +167,7 @@ void FlamePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelInde
                 return;  // wrong request
             }
 
-            m_current->versions = doc;
+            m_current->versions = doc.toList();
             m_current->versionsLoaded = true;
             auto pred = [this](const ModPlatform::IndexedVersion& v) {
                 if (auto filter = m_filterWidget->getFilter())
