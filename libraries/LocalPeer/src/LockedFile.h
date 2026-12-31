@@ -42,6 +42,7 @@
 
 #include <QFile>
 #ifdef Q_OS_WIN
+#include <QVector>
 #include <QList>
 #endif
 
@@ -64,7 +65,7 @@ class LockedFile : public QFile {
 #ifdef Q_OS_WIN
     Qt::HANDLE wmutex;
     Qt::HANDLE rmutex;
-    QList<Qt::HANDLE> rmutexes;
+    QVector<Qt::HANDLE> rmutexes;
     QString mutexname;
 
     Qt::HANDLE getMutexHandle(int idx, bool doCreate);

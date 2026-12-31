@@ -84,6 +84,15 @@ jobs:
         run: |
           cmake --preset windows_msvc_win7_x86 -DBUILD_TESTING=OFF
 
+      - name: Save vcpkg installed dependencies
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            build/vcpkg_installed
+            C:\vcpkg\downloads
+          key: ${{ runner.os }}-vcpkg-win7-x86-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/vcpkg-triplets/x86-windows-win7.cmake') }}
+
       - name: Build
         shell: pwsh
         run: |
