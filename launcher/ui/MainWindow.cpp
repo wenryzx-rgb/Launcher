@@ -729,7 +729,7 @@ void MainWindow::changeActiveAccount()
     QAction* sAction = (QAction*)sender();
 
     // Profile's associated Mojang username
-    if (sAction->data().typeId() != QMetaType::Int)
+    if (sAction->data().userType() != QMetaType::Int)
         return;
 
     QVariant action_data = sAction->data();

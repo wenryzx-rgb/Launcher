@@ -24,6 +24,11 @@
 #endif
 #include <windows.h>
 
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+// Windows 10 SDK constant; Windows 7/8 consoles do not support it.
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+#endif
+
 #include <fcntl.h>
 #include <io.h>
 #include <stdio.h>

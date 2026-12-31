@@ -1446,8 +1446,13 @@ if(DEFINED Launcher_APP_BINARY_DEFS)
     target_compile_definitions(Launcher_logic PRIVATE ${Launcher_APP_BINARY_DEFS})
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Android")
+    set(LAUNCHER_INSTALL_RUNTIME_DEPS "")
+else()
+    set(LAUNCHER_INSTALL_RUNTIME_DEPS RUNTIME_DEPENDENCY_SET LAUNCHER_DEPENDENCY_SET)
+endif()
 install(TARGETS ${Launcher_Name}
-    RUNTIME_DEPENDENCY_SET LAUNCHER_DEPENDENCY_SET
+    ${LAUNCHER_INSTALL_RUNTIME_DEPS}
     BUNDLE DESTINATION "." COMPONENT Runtime
     LIBRARY DESTINATION ${LIBRARY_DEST_DIR} COMPONENT Runtime
     RUNTIME DESTINATION ${BINARY_DEST_DIR} COMPONENT Runtime
@@ -1582,7 +1587,7 @@ endif()
 #### The bundle mess! ####
 # Bundle utilities are used to complete packages for different platforms - they add all the libraries that would otherwise be missing on the target system.
 # NOTE: it seems that this absolutely has to be here, and nowhere else.
-if(WIN32 OR (UNIX AND APPLE))
+if((WIN32 OR (UNIX AND APPLE)) AND Launcher_QT_VERSION_MAJOR EQUAL 6)
     if(WIN32)
         set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --no-quick-import --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation")
     endif()
@@ -1682,6 +1687,41 @@ if(WIN32 OR (UNIX AND APPLE))
         FILES "qtlogging.ini"
         DESTINATION ${CMAKE_INSTALL_PREFIX}/${RESOURCES_DEST_DIR}
         COMPONENT bundle
+    )
+elseif(WIN32 AND Launcher_QT_VERSION_MAJOR EQUAL 5)
+    # Qt 5 has no qt_generate_deploy_script. Install non-Qt runtime dependencies
+    # (vcpkg CRT/libarchive/cmark/...) here; Qt 5 itself and its plugins are
+    # deployed with windeployqt by the Windows packaging step or build script.
+    set(QT5_BUNDLE_DIRS
+        ${CMAKE_SYSTEM_LIBRARY_PATH}
+        ${QT_LIBS_DIR}
+        ${QT_LIBEXECS_DIR}
+    )
+    if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
+        list(APPEND QT5_BUNDLE_DIRS "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
+    endif()
+    install(
+        RUNTIME_DEPENDENCY_SET LAUNCHER_DEPENDENCY_SET
+        COMPONENT Runtime
+        DIRECTORIES ${QT5_BUNDLE_DIRS}
+        PRE_EXCLUDE_REGEXES
+            "^(api-ms-win|ext-ms)-.*\\.dll$"
+            "^vcruntime.*\\.dll$"
+            "^msvcp.*\\.dll$"
+        POST_EXCLUDE_REGEXES
+            "system32"
+        LIBRARY DESTINATION ${LIBRARY_DEST_DIR}
+        RUNTIME DESTINATION ${BINARY_DEST_DIR}
+    )
+    # Add qt.conf - this makes Qt stop looking for things outside the bundle
+    install(
+        CODE "file(WRITE \"\${CMAKE_INSTALL_PREFIX}/${RESOURCES_DEST_DIR}/qt.conf\" \"\")"
+        COMPONENT Runtime
+    )
+    install(
+        FILES "qtlogging.ini"
+        DESTINATION ${CMAKE_INSTALL_PREFIX}/${RESOURCES_DEST_DIR}
+        COMPONENT Runtime
     )
 endif()
 

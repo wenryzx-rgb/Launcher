@@ -49,7 +49,26 @@ configure_file(prismlauncher.ico prismlauncher.ico COPYONLY)
 configure_file(${Launcher_SVGFileName} ${Launcher_SVGFileName} COPYONLY)
 
 if(MSVC)
-    set(Launcher_MSVC_Redist_NSIS_Section [=[
+    if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+        set(Launcher_MSVC_Redist_NSIS_Section [=[
+!ifdef haveNScurl
+Section "Visual Studio Runtime"
+    Var /GLOBAL vc_redist_exe
+    StrCpy $vc_redist_exe "vc_redist.x86.exe"
+    DetailPrint 'Downloading Microsoft Visual C++ Redistributable (x86)...'
+    NScurl::http GET "https://aka.ms/vs/17/release/$vc_redist_exe" "$INSTDIR\vc_redist\$vc_redist_exe" /INSIST /CANCEL /Zone.Identifier /END
+    Pop $0
+    ${If} $0 == "OK"
+        DetailPrint "Download successful"
+        ExecWait "$INSTDIR\vc_redist\$vc_redist_exe /install /passive /norestart"
+    ${Else}
+        DetailPrint "Download failed with error $0"
+    ${EndIf}
+SectionEnd
+!endif
+]=])
+    else()
+        set(Launcher_MSVC_Redist_NSIS_Section [=[
 !ifdef haveNScurl
 Section "Visual Studio Runtime"
     Var /GLOBAL vc_redist_exe
@@ -70,6 +89,7 @@ Section "Visual Studio Runtime"
 SectionEnd
 !endif
 ]=])
+    endif()
 endif()
 
 configure_file(win_install.nsi.in win_install.nsi @ONLY)

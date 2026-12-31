@@ -69,10 +69,10 @@ MetadataPtr parseJavaMeta(const QJsonObject& in)
     if (in.contains("version")) {
         auto obj = Json::requireObject(in, "version");
         auto name = obj["name"].toString("");
-        auto major = obj["major"].toInteger();
-        auto minor = obj["minor"].toInteger();
-        auto security = obj["security"].toInteger();
-        auto build = obj["build"].toInteger();
+        auto major = static_cast<int>(obj["major"].toVariant().toLongLong());
+        auto minor = static_cast<int>(obj["minor"].toVariant().toLongLong());
+        auto security = static_cast<int>(obj["security"].toVariant().toLongLong());
+        auto build = static_cast<int>(obj["build"].toVariant().toLongLong());
         meta->version = JavaVersion(major, minor, security, build, name);
     }
     return meta;

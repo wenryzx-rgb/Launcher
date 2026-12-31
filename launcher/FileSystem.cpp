@@ -1380,6 +1380,15 @@ static long RoundUpToPowerOf2(long originalValue, long roundingMultiplePowerOf2)
 
 bool win_ioctl_clone(const std::wstring& src_path, const std::wstring& dst_path, std::error_code& ec)
 {
+#if defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0602
+    // ReFS block cloning and its FSCTL/struct definitions require Windows 8+.
+    // On Windows 7 simply report that reflinks are unsupported; callers fall
+    // back to a regular file copy.
+    Q_UNUSED(src_path);
+    Q_UNUSED(dst_path);
+    ec = std::error_code(ERROR_NOT_SUPPORTED, std::system_category());
+    return false;
+#else
     /**
      * This algorithm inspired from https://github.com/0xbadfca11/reflink
      * LICENSE MIT
@@ -1538,6 +1547,7 @@ bool win_ioctl_clone(const std::wstring& src_path, const std::wstring& dst_path,
     CloseHandle(hDestFile);
 
     return result;
+#endif
 }
 
 #elif defined(Q_OS_LINUX)

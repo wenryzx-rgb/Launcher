@@ -21,6 +21,7 @@
 #include "ArchiveReader.h"
 #include <archive.h>
 #include <archive_entry.h>
+#include <QDebug>
 #include <QDir>
 #include <QFileInfo>
 #include <memory>

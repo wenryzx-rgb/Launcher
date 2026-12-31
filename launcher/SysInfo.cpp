@@ -61,6 +61,10 @@ int suitableMaxMem()
         maxMemoryAlloc = (int)(totalRAM / 1.5);
     else
         maxMemoryAlloc = 4096;
+#if defined(Q_PROCESSOR_X86_32) || (defined(Q_PROCESSOR_WORDSIZE) && Q_PROCESSOR_WORDSIZE == 4)
+    // A 32-bit process / 32-bit Java cannot address 4 GB of heap.
+    maxMemoryAlloc = qMin(maxMemoryAlloc, 1536);
+#endif
 
     return maxMemoryAlloc;
 }
@@ -72,7 +76,7 @@ QString getSupportedJavaArchitecture()
     if (sys == "windows") {
         if (arch == "x86_64")
             return "windows-x64";
-        if (arch == "i386")
+        if (arch == "i386" || arch == "x86")
             return "windows-x86";
         // Unknown, maybe arm, appending arch
         return "windows-" + arch;
@@ -89,7 +93,7 @@ QString getSupportedJavaArchitecture()
     } else if (sys == "linux") {
         if (arch == "x86_64")
             return "linux-x64";
-        if (arch == "i386")
+        if (arch == "i386" || arch == "x86")
             return "linux-x86";
         // will work for arm32 arm(64)
         return "linux-" + arch;

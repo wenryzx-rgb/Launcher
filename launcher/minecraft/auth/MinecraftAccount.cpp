@@ -305,8 +305,13 @@ QUuid MinecraftAccount::uuidFromUsername(QString username)
     // basically a reimplementation of Java's UUID#nameUUIDFromBytes
     QByteArray digest = QCryptographicHash::hash(input, QCryptographicHash::Md5);
 
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    auto bOr = [](QByteArray& array, int index, char value) { array[index] = array.at(index) | value; };
+    auto bAnd = [](QByteArray& array, int index, char value) { array[index] = array.at(index) & value; };
+#else
     auto bOr = [](QByteArray& array, qsizetype index, char value) { array[index] |= value; };
     auto bAnd = [](QByteArray& array, qsizetype index, char value) { array[index] &= value; };
+#endif
     bAnd(digest, 6, (char)0x0f);  // clear version
     bOr(digest, 6, (char)0x30);   // set to version 3
     bAnd(digest, 8, (char)0x3f);  // clear variant

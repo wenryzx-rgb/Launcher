@@ -150,6 +150,7 @@ MSAStep::MSAStep(AccountData* data, bool silent, QString clientId, QString scope
         emit finished(AccountTaskState::STATE_WORKING, tr("Got MSA token"));
     });
     connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::authorizeWithBrowser, this, &MSAStep::authorizeWithBrowser);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::requestFailed, this, [this, silent](const QAbstractOAuth2::Error err) {
         auto state = AccountTaskState::STATE_FAILED_HARD;
         if (m_oauth2.status() == QAbstractOAuth::Status::Granted || silent) {
@@ -166,6 +167,7 @@ MSAStep::MSAStep(AccountData* data, bool silent, QString clientId, QString scope
         qWarning() << message;
         emit finished(state, message);
     });
+#endif
     connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::error, this,
             [this](const QString& error, const QString& errorDescription, const QUrl& uri) {
                 qWarning() << "Failed to login because" << error << errorDescription;
@@ -199,8 +201,13 @@ void MSAStep::perform()
         m_oauth2.setRefreshToken(m_data->msaToken.refresh_token);
         m_oauth2.refreshAccessToken();
     } else {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)  // QMultiMap param changed in 6.0
         m_oauth2.setModifyParametersFunction(
             [](QAbstractOAuth::Stage stage, QMultiMap<QString, QVariant>* map) { map->insert("prompt", "select_account"); });
+#else
+        m_oauth2.setModifyParametersFunction(
+            [](QAbstractOAuth::Stage stage, QMap<QString, QVariant>* map) { map->insert("prompt", "select_account"); });
+#endif
 
         auto type = m_data->type;
         *m_data = AccountData();

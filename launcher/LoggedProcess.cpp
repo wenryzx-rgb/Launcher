@@ -36,16 +36,29 @@
 
 #include "LoggedProcess.h"
 #include <QDebug>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QStringDecoder>
+#else
+#include <QTextDecoder>
+#endif
 #include "MessageLevel.h"
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 LoggedProcess::LoggedProcess(const QStringConverter::Encoding output_codec, QObject* parent)
     : QProcess(parent), m_err_decoder(output_codec), m_out_decoder(output_codec)
+#else
+LoggedProcess::LoggedProcess(const QTextCodec* output_codec, QObject* parent)
+    : QProcess(parent), m_err_decoder(output_codec), m_out_decoder(output_codec)
+#endif
 {
     // QProcess has a strange interface... let's map a lot of those into a few.
     connect(this, &QProcess::readyReadStandardOutput, this, &LoggedProcess::on_stdOut);
     connect(this, &QProcess::readyReadStandardError, this, &LoggedProcess::on_stdErr);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     connect(this, &QProcess::finished, this, &LoggedProcess::on_exit);
+#else
+    connect(this, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, &LoggedProcess::on_exit);
+#endif
     connect(this, &QProcess::errorOccurred, this, &LoggedProcess::on_error);
     connect(this, &QProcess::stateChanged, this, &LoggedProcess::on_stateChange);
 }
@@ -57,9 +70,15 @@ LoggedProcess::~LoggedProcess()
     }
 }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 QStringList LoggedProcess::reprocess(const QByteArray& data, QStringDecoder& decoder)
 {
     QString str = decoder(data);
+#else
+QStringList LoggedProcess::reprocess(const QByteArray& data, QTextDecoder& decoder)
+{
+    QString str = decoder.toUnicode(data);
+#endif
 
     if (!m_leftover_line.isEmpty()) {
         str.prepend(m_leftover_line);

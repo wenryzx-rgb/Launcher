@@ -1,0 +1,113 @@
+name: Build Windows 7 32-bit (Qt 5.15)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "win7-port"
+      - "win7-*"
+    paths:
+      - "**/*.cpp"
+      - "**/*.h"
+      - "**/*.java"
+      - "**/*.ui"
+      - "buildconfig/**"
+      - "cmake/**"
+      - "launcher/**"
+      - "libraries/**"
+      - "program_info/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "vcpkg.json"
+      - "vcpkg-configuration.json"
+      - ".github/workflows/build-win7-x86.yml"
+
+jobs:
+  build-win7-x86:
+    name: Windows 7 32-bit (MSVC 2019 ABI, Qt 5.15.2 x86)
+    runs-on: windows-2022
+
+    env:
+      ARTIFACT_NAME: Windows-MSVC-Win7-x86-Qt5
+      BUILD_PLATFORM: win7-x86
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup MSVC (x86 cross tools)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64_x86
+          vsversion: 2022
+
+      - name: Setup Java 17 (host tool for jars)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Qt 5.15.2 (win32_msvc2019)
+        uses: jurplel/install-qt-action@v4
+        with:
+          aqtversion: "==3.1.*"
+          py7zrversion: ">=0.20.2"
+          version: "5.15.2"
+          arch: win32_msvc2019
+          modules: qtnetworkauth
+          cache: true
+
+      - name: Setup vcpkg environment
+        shell: pwsh
+        run: |
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -Append $env:GITHUB_ENV
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" version
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake --preset windows_msvc_win7_x86
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake --build --preset windows_msvc_win7_x86 --config Release
+
+      - name: Install
+        shell: pwsh
+        run: |
+          cmake --install build --config Release --prefix install
+
+      - name: Deploy Qt 5 runtime and Windows 7 runtime libraries
+        shell: pwsh
+        run: |
+          $exes = Get-ChildItem -Path install -Filter *.exe | ForEach-Object { $_.FullName }
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --no-opengl-sw --compiler-runtime --dir install @exes
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
+
+          # App-local Universal CRT so the portable build also starts on a
+          # fresh Windows 7 SP1 installation without KB2999226.
+          $ucrt = "${env:ProgramFiles(x86)}\Windows Kits\10\Redist\ucrt\DLLs\x86"
+          if (Test-Path $ucrt) {
+            Copy-Item -Path "$ucrt\*.dll" -Destination install -Force
+          } else {
+            Write-Warning "UCRT redistributable directory not found: $ucrt"
+          }
+
+      - name: Create portable package
+        shell: pwsh
+        run: |
+          Copy-Item -Path install -Destination install-portable -Recurse
+          cmake --install build --config Release --prefix install-portable --component portable
+          Copy-Item -Path WIN7-X86.md -Destination install-portable -ErrorAction SilentlyContinue
+          if (Test-Path install\manifest.txt) { Copy-Item install\manifest.txt install-portable\manifest.txt }
+          Compress-Archive -Path install-portable\* -DestinationPath ElyPrismLauncher-Windows-MSVC-Win7-x86-Portable-Qt5.zip -Force
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElyPrismLauncher-Windows-MSVC-Win7-x86-Portable-Qt5
+          path: ElyPrismLauncher-Windows-MSVC-Win7-x86-Portable-Qt5.zip
+          if-no-files-found: error

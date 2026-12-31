@@ -22,9 +22,16 @@
 #include <QRegularExpression>
 #include "MessageLevel.h"
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 using namespace Qt::Literals::StringLiterals;
+#else
+static inline QLatin1String operator""_L1(const char* str, size_t len)
+{
+    return QLatin1String(str, static_cast<int>(len));
+}
+#endif
 
-void LogParser::appendLine(QAnyStringView data)
+void LogParser::appendLine(QStringView data)
 {
     if (!m_partialData.isEmpty()) {
         m_buffer = QString(m_partialData);

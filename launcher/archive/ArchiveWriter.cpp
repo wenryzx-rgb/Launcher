@@ -20,6 +20,7 @@
 #include <archive_entry.h>
 #include <sys/stat.h>
 
+#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 
