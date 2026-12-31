@@ -70,6 +70,25 @@ try {
     & $windeployqt --release --no-translations --no-opengl-sw --compiler-runtime --dir $InstallDir @exes
     if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
 
+    # App-local MSVC C++ runtime (MSVCP140.dll, MSVCP140_1.dll, VCRUNTIME140.dll, ...).
+    # Qt 5.15 windeployqt --compiler-runtime only copies vc_redist.x86.exe, which
+    # needs a separate installation, so copy the x86 CRT DLLs into the package.
+    $crtRoots = @()
+    if ($env:VCToolsRedistDir) { $crtRoots += $env:VCToolsRedistDir }
+    if ($env:VCINSTALLDIR) { $crtRoots += (Join-Path $env:VCINSTALLDIR "Redist\MSVC") }
+    $crtDirs = @()
+    foreach ($root in $crtRoots) {
+        if ($root -and (Test-Path $root)) {
+            $crtDirs += Get-ChildItem -Path $root -Recurse -Filter "msvcp140.dll" -ErrorAction SilentlyContinue |
+                Where-Object { $_.DirectoryName -match '\\x86\\' } |
+                ForEach-Object { $_.DirectoryName }
+        }
+    }
+    $crtDir = $crtDirs | Select-Object -Unique -First 1
+    if (-not $crtDir) { throw "Could not locate the x86 MSVC C++ runtime (msvcp140.dll)" }
+    Copy-Item -Path (Join-Path $crtDir "*.dll") -Destination $InstallDir -Force
+    Write-Host "Copied MSVC C++ runtime DLLs from $crtDir"
+
     # App-local UCRT for Windows 7 SP1 installations without KB2999226.
     $ucrt = "${env:ProgramFiles(x86)}\Windows Kits\10\Redist\ucrt\DLLs\x86"
     if (Test-Path $ucrt) {

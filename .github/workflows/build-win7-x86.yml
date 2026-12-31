@@ -110,13 +110,38 @@ jobs:
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --no-opengl-sw --compiler-runtime --dir install @exes
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
 
+          # App-local MSVC C++ runtime (MSVCP140.dll, MSVCP140_1.dll,
+          # VCRUNTIME140.dll, ...). Qt 5.15 windeployqt --compiler-runtime only
+          # copies vc_redist.x86.exe, which requires a separate installation,
+          # so copy the x86 CRT DLLs next to the executables for a truly
+          # portable package.
+          $crtRoots = @()
+          if ($env:VCToolsRedistDir) { $crtRoots += $env:VCToolsRedistDir }
+          if ($env:VCINSTALLDIR) { $crtRoots += (Join-Path $env:VCINSTALLDIR "Redist\MSVC") }
+          $crtDirs = @()
+          foreach ($root in $crtRoots) {
+            if ($root -and (Test-Path $root)) {
+              $crtDirs += Get-ChildItem -Path $root -Recurse -Filter "msvcp140.dll" -ErrorAction SilentlyContinue |
+                Where-Object { $_.DirectoryName -match '\\x86\\' } |
+                ForEach-Object { $_.DirectoryName }
+            }
+          }
+          $crtDir = $crtDirs | Select-Object -Unique -First 1
+          if (-not $crtDir) { throw "Could not locate the x86 MSVC C++ runtime (msvcp140.dll)" }
+          Copy-Item -Path (Join-Path $crtDir "*.dll") -Destination install -Force
+          Write-Host "Copied MSVC C++ runtime DLLs from $crtDir"
+
           # App-local Universal CRT so the portable build also starts on a
           # fresh Windows 7 SP1 installation without KB2999226.
           $ucrt = "${env:ProgramFiles(x86)}\Windows Kits\10\Redist\ucrt\DLLs\x86"
           if (Test-Path $ucrt) {
             Copy-Item -Path "$ucrt\*.dll" -Destination install -Force
           } else {
-            Write-Warning "UCRT redistributable directory not found: $ucrt"
+            throw "UCRT redistributable directory not found: $ucrt"
+          }
+
+          foreach ($dll in @("msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "ucrtbase.dll")) {
+            if (-not (Test-Path (Join-Path install $dll))) { throw "Required runtime DLL missing from install dir: $dll" }
           }
 
       - name: Create portable package

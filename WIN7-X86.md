@@ -65,9 +65,11 @@ $env:QT_ROOT_DIR = "C:\Qt\5.15.2\msvc2019"
 ```
 
 Скрипт выполнит configure (`windows_msvc_win7_x86`), сборку в `build\`,
-установку в `install\`, `windeployqt`, копирование app-local UCRT DLL
-(чтобы работало на «чистой» Windows 7 SP1 без KB2999226) и упакует
-portable-zip в `ElyPrismLauncher-Windows-MSVC-Win7-x86-Qt5-Portable-Release.zip`.
+установку в `install\`, `windeployqt`, копирование app-local DLL рантайма
+MSVC (`MSVCP140.dll`, `MSVCP140_1.dll`, `VCRUNTIME140.dll` и др.) и UCRT
+(чтобы работало на «чистой» Windows 7 SP1 без установленного VC++
+Redistributable и KB2999226) и упакует portable-zip в
+`ElyPrismLauncher-Windows-MSVC-Win7-x86-Qt5-Portable-Release.zip`.
 
 Либо вручную:
 
