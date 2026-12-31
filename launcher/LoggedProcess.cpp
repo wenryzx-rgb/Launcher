@@ -55,7 +55,7 @@ LoggedProcess::LoggedProcess(const QTextCodec* output_codec, QObject* parent)
     connect(this, &QProcess::readyReadStandardOutput, this, &LoggedProcess::on_stdOut);
     connect(this, &QProcess::readyReadStandardError, this, &LoggedProcess::on_stdErr);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    connect(this, &QProcess::finished, this, &LoggedProcess::on_exit);
+    connect(this, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, &LoggedProcess::on_exit);
 #else
     connect(this, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, &LoggedProcess::on_exit);
 #endif
