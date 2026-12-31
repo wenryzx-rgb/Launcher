@@ -80,7 +80,7 @@ try {
     foreach ($root in $crtRoots) {
         if ($root -and (Test-Path $root)) {
             $crtDirs += Get-ChildItem -Path $root -Recurse -Filter "msvcp140.dll" -ErrorAction SilentlyContinue |
-                Where-Object { $_.DirectoryName -match '\\x86\\' } |
+                Where-Object { $_.DirectoryName -match '\\x86\\' -and $_.DirectoryName -notmatch '\\onecore\\' } |
                 ForEach-Object { $_.DirectoryName }
         }
     }
